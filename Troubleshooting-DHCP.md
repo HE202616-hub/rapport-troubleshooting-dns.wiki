@@ -42,10 +42,10 @@ Sur `root@dhcp`, j'ai tenté de lancer `dhcpd` puis vérifié les ports ouverts 
 La console indique `There's already a DHCP server running` et `netstat` montre que le processus `791/dhcpd` occupe déjà `0.0.0.0:67`. Le service est donc actif mais son processus est figé.
 
 ### Outil 3 : `dig` sur `atelier` (`192.168.0.10`)
-Depuis `root@atelier`, j'ai exécuté `dig www.woodytoys.lab`, `dig @192.168.0.3 www.woodytoys.lab` et `dig -x 192.168.0.4`, en attendant chaque fois `status: NOERROR` (`flags: qr rd ra`). Après déblocage de la récursion sur `resolver`, le drapeau `ra` apparaît mais la requête échoue en `SERVFAIL` tandis qu'un test direct vers `192.168.0.3` expire (`timed out`). Pour la requête inverse `dig -x 192.168.0.4`, `resolver` répond lui-même `NXDOMAIN` avec autorité sur `168.192.IN-ADDR.ARPA.` sans interroger `soa`.
+Depuis `root@atelier`, j'ai exécuté `dig www.woodytoys.lab`, `dig @192.168.0.3 www.woodytoys.lab` et `dig -x 192.168.0.4`, en attendant chaque fois `status: NOERROR` . Après déblocage de la récursion sur `resolver`, le drapeau `ra` apparaît mais la requête échoue en `SERVFAIL` tandis qu'un test direct vers `192.168.0.3` expire (`timed out`). Pour la requête inverse `dig -x 192.168.0.4`, `resolver` répond lui-même `NXDOMAIN` avec autorité sur `168.192.IN-ADDR.ARPA.` sans interroger `soa`.
 
 ### Outil 4 : `ip a` et `netstat` sur `soa` (`192.168.0.3`)
-Sur `root@soa`, `ip a` confirme que `eth0` possède bien l'IP `192.168.0.3/24`, mais `netstat -tulnp` montre que le processus `835/named` est bloqué : sa file de réception UDP (`Recv-Q`) sature à `960` et `2880` octets au lieu de rester à `0`.
+Sur `root@soa`, `ip a` confirme que `eth0` possède bien l'IP `192.168.0.3/24`, mais `netstat -tulnp` montre que le processus `835/named` est bloqué : sa file de réception UDP sature à `960` et `2880` octets au lieu de rester à `0`.
 
 ### Outil 5 : `ps aux` (`resolver`) et `named-checkzone` (`soa`)
 La commande `ps aux | grep named` sur `resolver` confirme que le service lit `/etc/bind/named.conf` par défaut. Sur `soa`, `named-checkzone 0.168.192.in-addr.arpa /etc/bind/woodytoys-reverse.lab` retourne `OK` avec l'enregistrement `4 IN PTR www.woodytoys.lab.` bien présent : le rejet `NXDOMAIN` vient donc uniquement de `resolver`.
